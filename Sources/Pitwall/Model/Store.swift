@@ -266,7 +266,9 @@ final class Store {
             for id in ids where id != keep {
                 if ingested.numbers[keep] == nil, let n = ingested.numbers[id] {
                     ingested.numbers[keep] = n
-                    ingested.numberProjects?[keep] = ingested.numberProjects?[id]
+                    // Read first: reading `ingested` while assigning into it is an access conflict, and Swift aborts.
+                    let project = ingested.numberProjects?[id]
+                    ingested.numberProjects?[keep] = project
                 }
                 if user.overrides[keep] == nil, let o = user.overrides[id] {
                     user.overrides[keep] = o

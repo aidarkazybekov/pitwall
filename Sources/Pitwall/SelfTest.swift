@@ -570,6 +570,23 @@ enum SelfTest {
         check(st.task("sNew:m3")?.plannedLink == "file:\(a)/backlog#T-1", "a key in the same project links")
         check(st.task("sNew:m3")?.folded == true && st.task("sNew:m3")?.hidden == false, "a ticket started from a task is folded, not hidden")
 
+        // A request that already has a number, then its session is resumed: the copy takes the number over.
+        let resumed = Store()
+        var first = IngestResult()
+        first.repos = [a, b]
+        first.transcriptTasks = [req("sFirst:r1", project: a, prompt: "Export invoices", session: "sFirst", age: 5000)]
+        first.transcriptSessionIDs = ["sFirst"]
+        first.sessions = [sess("sFirst", a, age: 5000)]
+        resumed.merge(first)
+        let issued = resumed.task("sFirst:r1")?.number
+        var second = first
+        second.transcriptTasks.append(req("sResumed:r1", project: a, prompt: "Export invoices", session: "sResumed", age: 4000))
+        second.transcriptSessionIDs = ["sFirst", "sResumed"]
+        second.sessions.append(sess("sResumed", a, age: 4000))
+        resumed.merge(second)
+        check(issued != nil && resumed.task("sResumed:r1")?.number == issued && resumed.task("sFirst:r1") == nil,
+              "a resumed session's copy keeps the number the request already had")
+
         // 4. A status you set holds until the agent does something new.
         st.setStatus("sNew:m2", .inProgress)
         check(st.task("sNew:m2")?.status == .inProgress, "your status holds")
